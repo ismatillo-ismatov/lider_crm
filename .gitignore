@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*~
+*.sqlite3
+
+# Virtual Environment
+venv/
+env/
+
+# Docker va Maxfiy fayllar
+.env
+.idea/
+.vscode/
+
+# Media fayllar (foydalanuvchi yuklagan rasmlar)
+media/

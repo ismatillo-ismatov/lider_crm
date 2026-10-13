@@ -3,10 +3,25 @@ from rest_framework import serializers
 from .models import Order,OrderStatusHistory
 
 
+class OrderStatusHistorySerializer(serializers.ModelSerializer):
+    operator_name = serializers.CharField(source='operator.username',read_only=True)
+
+    class Meta:
+        model = OrderStatusHistory
+        fields = ['id','order','operator','operator_name','to_status','changed_at']
+        read_only_fields = ['operator','from_status','to_status']
+
+
+
 class OrderSerializer(serializers.ModelSerializer):
+    status_history = OrderStatusHistorySerializer(many=True,read_only=True)
     class Meta:
         model = Order
-        fields = '__all__'
+        fields = [
+            'pk','customer_name','customer_phone','product','price',
+            'status','operator','courier','created_at','updated_at','status_history'
+        ]
+        read_only_fields =['operator']
 
     def update(self,instance,validated_data):
         old_status = instance.status

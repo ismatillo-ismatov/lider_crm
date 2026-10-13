@@ -17,6 +17,7 @@ class Category(models.Model):
 class Product(models.Model):
     category = models.ForeignKey(Category,on_delete=models.CASCADE,related_name='products',verbose_name='Kategoriya')
     name_uz = models.CharField(max_length=255,verbose_name="Nomi (ozbek tilida)")
+    image = models.ImageField(upload_to='products/',null=True,blank=True,verbose_name='Rasm')
     price = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Asosiy narx")
     edvirtiser_share = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Reklamachi ulushi")
     is_active = models.BooleanField(default=True,verbose_name="Sotuvdami?")

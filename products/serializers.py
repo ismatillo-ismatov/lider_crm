@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Category,Product
+from .models import Category,Product,Stream
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -15,4 +15,14 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id','category','category_id','name_uz','image','price','edvirtiser_share','is_active']
+        fields = ['id','category','category_id','name_uz','description','image','price','edvirtiser_share','is_active']
+
+
+
+class StreamSerializer(serializers.ModelSerializer):
+    product_name = serializers.CharField(source="product.name_uz",read_only=True)
+
+    class Meta:
+        model = Stream
+        fields = ['id','name','product','product_name','views','created_at',]
+        read_only_fields = ['views','created_at']

@@ -1,4 +1,6 @@
 from django.db import models
+from django.contrib.auth import get_user_model
+User = get_user_model()
 
 class Category(models.Model):
     name_uz = models.CharField(max_length=255,verbose_name="Nomi (O'zbek tilida)")
@@ -17,6 +19,7 @@ class Category(models.Model):
 class Product(models.Model):
     category = models.ForeignKey(Category,on_delete=models.CASCADE,related_name='products',verbose_name='Kategoriya')
     name_uz = models.CharField(max_length=255,verbose_name="Nomi (ozbek tilida)")
+    description = models.TextField(verbose_name="Batafsil ma'lumot",null=True,blank=True)
     image = models.ImageField(upload_to='products/',null=True,blank=True,verbose_name='Rasm')
     price = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Asosiy narx")
     edvirtiser_share = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Reklamachi ulushi")
@@ -28,3 +31,16 @@ class Product(models.Model):
     class Meta:
         verbose_name = "mahsulot"
         verbose_name_plural = "mahsulotlar"
+
+
+class Stream(models.Model):
+    name = models.CharField(max_length=255,verbose_name="Oqim Nomi")
+    product = models.ForeignKey(Product,on_delete=models.CASCADE,related_name='streams',verbose_name="Mahsulotlar")
+    views = models.PositiveIntegerField(default=0, verbose_name="ko'rishlar soni")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.product.name_uz} ({self.name})"
+    class Meta:
+        verbose_name = "oqim"
+        verbose_name_plural  = "oqimlar"

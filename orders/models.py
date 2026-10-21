@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth import get_user_model
-from products.models import Product
+from products.models import Product,Stream
 # Create your models here.
 
 User = get_user_model()
@@ -17,7 +17,8 @@ class Order(models.Model):
     customer_name = models.CharField(max_length=255,verbose_name="Mijoz ismi")
     customer_phone = models.CharField(max_length=20,verbose_name="Telefom raqam")
     product = models.ForeignKey(Product,on_delete=models.SET_NULL,null=True,related_name="orders",verbose_name="Mahsulotlar")
-    price = models.DecimalField(max_digits=12,decimal_places=2,verbose_name="Narxi")
+    stream = models.ForeignKey(Stream,on_delete=models.SET_NULL,null=True,blank=True,related_name='orders',verbose_name='Qaysi oqimdan kelgan')
+    price = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Narxi")
     status = models.CharField(max_length=20,choices=STATUS_CHOICES,default='new',verbose_name="Holati")
     operator = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name="operator_orders",verbose_name="Operator")
     courier = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name="courier_orders",verbose_name="Kuryer")

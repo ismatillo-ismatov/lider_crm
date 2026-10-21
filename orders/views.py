@@ -1,3 +1,6 @@
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.db.models import Sum, Count
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from .models import Order,OrderStatusHistory
@@ -43,3 +46,40 @@ class OrderHistoryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = OrderStatusHistorySerializer
     permission_classes = [IsAuthenticated,IsOperatorOrCourier]
 
+
+class DashboardStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self,request):
+        status_counts = Order.objects.values('status').annotate(count=Count('id'))
+        counts_dict = {item['status']: item['count'] for item in status_counts}
+        total_orders = Order.objects.count()
+        hold_balance = Order.objects.filter(
+            status__in=['new','ready','delivering','hold']
+        ).aggregate(
+            total=Sum('product__edvirtiser_share')
+        )['total'] or 0.00
+
+        main_balance = Order.objects.filter(
+            status=['archived']
+        ).aggregate(
+            total=Sum('product__edvirtiser_share')
+        )['total'] or 0.00
+
+        data = {
+            "statistics": {
+                "total_orders": total_orders,
+                "new_orders": counts_dict.get('new',0),
+                "deliveriting_orders": counts_dict.get('delivering',0),
+                "ready_orders": counts_dict.get('ready',0),
+                "hold_orders": counts_dict.get('hold',0),
+                "archived_orders": counts_dict.get('archived',0),
+                "returned_orders": counts_dict.get('returned',0),
+            },
+            "finances": {
+                "main_balances": float(main_balance),
+                "hold_balance": float(hold_balance)
+
+            }
+        }
+        return Response(data)

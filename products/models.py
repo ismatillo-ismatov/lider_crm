@@ -36,11 +36,12 @@ class Product(models.Model):
 class Stream(models.Model):
     name = models.CharField(max_length=255,verbose_name="Oqim Nomi")
     product = models.ForeignKey(Product,on_delete=models.CASCADE,related_name='streams',verbose_name="Mahsulotlar")
+    user = models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True,related_name='streams',verbose_name='Reklamachi')
     views = models.PositiveIntegerField(default=0, verbose_name="ko'rishlar soni")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.user.username} - {self.product.name_uz} ({self.name})"
+        return f"{self.name} - {self.product.name_uz}"
     class Meta:
         verbose_name = "oqim"
         verbose_name_plural  = "oqimlar"

@@ -24,5 +24,7 @@ class StreamSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Stream
-        fields = ['id','name','product','product_name','views','created_at',]
-        read_only_fields = ['views','created_at']
+        fields = ['id','name','product','product_name','user','views','created_at',]
+        read_only_fields = ['user','views','created_at']
+
+

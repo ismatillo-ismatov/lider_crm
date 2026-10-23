@@ -1,12 +1,11 @@
-from django.contrib.auth.models import PermissionsMixin, AbstractUser
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db.models import Sum, Count
+from django.db.models import Sum, Count,Q
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated,AllowAny
-from .models import Order,OrderStatusHistory,Stream
+from .models import Order,OrderStatusHistory
 from .serializers import OrderSerializer,OrderStatusHistorySerializer
-
+from products.models import Stream
 from .permissions import IsOperatorOrCourier
 
 
@@ -22,17 +21,41 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_superuser or user.is_staff:
-            return Order.objects.all().order_by('-created_at')
-        if user.groups.filter(name='Kuryer').exists():
-            return Order.objects.filter(courier=user).order_by('-created_at')
-        if user.groups.filter(name='Operator').exists():
-            return Order.objects.all().order_by('-created_at')
+        qs = Order.objects.select_related('product','stream','operator','courier').order_by('-created_at')
+        role = getattr(user,'role','')
+        if user.is_superuser or role == 'admin':
+            pass
+        elif role in ['operator','operator']:
+            qs = qs.filter(Q(status='new', operator__isnull=True) | Q(operator=user))
+        elif role == 'courier':
+            qs = qs.filter(Q(status='ready',courier__isnull=True) | Q(courier=user))
+        else:
+            qs = qs.filter(stream__user=user)
 
-        return Order.objects.none()
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            qs = qs.filter(status=status_param)
+
+        search_param = self.request.query_params.get('search') or self.request.query_params.get('keyword')
+        if search_param:
+            qs = qs.filter(
+                Q(customer_name__icontains=search_param) |
+                Q(customer_phone__icontains=search_param) |
+                Q(id__icontains=search_param)
+            )
+        from_date = self.request.query_params.get('from_date')
+        to_date = self.request.query_params.get('to_date')
+        if from_date:
+            qs = qs.filter(created_at__date__gte=from_date)
+        if to_date:
+            qs = qs.filter(created_at__date__lte=to_date)
+        return qs
+
+
+
 
     def perform_create(self,serializer):
-        if self.request.user.is_authenticated:
+        if self.request.user.is_authenticated and getattr(self.request.user, 'role', '') in ['operator','oprator','admin']:
             serializer.save(operator=self.request.user)
         else:
             serializer.save()
@@ -40,15 +63,23 @@ class OrderViewSet(viewsets.ModelViewSet):
     def perform_update(self,serializer):
         instance = self.get_object()
         old_status = instance.status
-        updated_order = serializer.save()
-        new_status = updated_order.status
+        user = self.request.user
+        role = getattr(user,'role','')
+        extra_kwargs = {}
+        if role in ['operator','oprator'] and instance.operator is None:
+            extra_kwargs['operator']  = user
 
+        if role == 'courier' and instance.courier is None:
+            extra_kwargs['courier'] = user
+
+        updated_order = serializer.save(**extra_kwargs)
+        new_status = updated_order.status
         if old_status != new_status:
-            op = self.request.user if self.request.user.is_authenticated else None
+            op = user if user.is_authenticated else None
             OrderStatusHistory.objects.create(
                 order=updated_order,
-                operator=op,
                 from_status=old_status,
+                operator=op,
                 to_status=new_status
             )
 
@@ -64,13 +95,26 @@ class DashboardStatusView(APIView):
 
     def get(self,request):
         user = request.user
-        if user.is_superuser:
+        role = getattr(user,'role','')
+        if user.is_superuser or role == 'admin':
             orders_qs = Order.objects.all()
             streams_qs = Stream.objects.all()
         else:
             orders_qs = Order.objects.filter(stream__user=user)
             streams_qs = Stream.objects.filter(user=user)
 
+        from_date = request.query_params.get('from_date')
+        to_date = request.query_params.get('to_date')
+        if from_date:
+            orders_qs = orders_qs.filter(create_at__date__gte=from_date)
+        if to_date:
+            orders_qs = orders_qs.filter(create_at__date__lte=to_date)
+        total_streams =streams_qs.count()
+        total_views = streams_qs.aggregate(total=Sum('views'))['total'] or 0
+        hold_balance = orders_qs.filter(
+            status__in=['new','accepted','ready','delivering','later','hold','callback']
+        ).aggregate(total=Sum('product__edvirtiser_share')['total'] or 00
+                    )
         status_counts = orders_qs.values('status').annotate(count=Count('id'))
         counts_dict = {item['status']: item['count'] for item in status_counts}
         total_orders = orders_qs.count()

@@ -7,12 +7,17 @@ User = get_user_model()
 
 class Order(models.Model):
     STATUS_CHOICES = (
-        ('new', 'Yangi'),
-        ('ready', 'Tayyor'),
+        ('new', 'Yangi buyurtmalar'),
+        ('accepted', 'Qabul qilingan'),
+        ('ready', 'Dastabkaga tayyor'),
         ('delivering', 'Yetkazilmoqda'),
+        ('delivered', 'Yetkazib berilgan'),
+        ('later', ' Kegin oladi'),
         ('hold', 'Hold'),
-        ('archived', 'Arxiv'),
-        ('returned', 'Qaytarilgan'),
+        ('calback','Qayta aloqa'),
+        ('archived','Arxiv'),
+        ('returned', 'Qaytib kelgan'),
+        ('canceled','Bekor qilingan'),
     )
     customer_name = models.CharField(max_length=255,verbose_name="Mijoz ismi")
     customer_phone = models.CharField(max_length=20,verbose_name="Telefom raqam")

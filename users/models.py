@@ -5,8 +5,9 @@ from django.contrib.auth.models import AbstractUser
 class User(AbstractUser):
     ROLE_CHOICES = (
     ('admin','Admin'),
-    ('oprator','Operator'),
-    ('courier','Kuryer')
+    ('operator','Operator'),
+    ('courier','Kuryer'),
+    ('affiliete','Reklamachi (Targetolog)'),
     )
 
     REGION_CHOICES = (

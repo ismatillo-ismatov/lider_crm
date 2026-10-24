@@ -113,28 +113,24 @@ class DashboardStatusView(APIView):
         total_views = streams_qs.aggregate(total=Sum('views'))['total'] or 0
         hold_balance = orders_qs.filter(
             status__in=['new','accepted','ready','delivering','later','hold','callback']
-        ).aggregate(total=Sum('product__edvirtiser_share')['total'] or 00
-                    )
+        ).aggregate(total=Sum('product__edvirtiser_share')['total'] or 00 )
+        main_balance = orders_qs.filter(
+            status__in=['delivered','archived']
+        ).aggregate(
+            total=Sum('product__edviertiser_share')
+        )['total'] or 0.00
         status_counts = orders_qs.values('status').annotate(count=Count('id'))
         counts_dict = {item['status']: item['count'] for item in status_counts}
         total_orders = orders_qs.count()
-        total_streams = streams_qs.aggregate(total=Sum('views'))['total'] or 0
-        total_views = streams_qs.aggregate(total=Sum('views'))['total'] or 0
 
-        hold_balance = orders_qs.filter(
-            status__in=['new','ready','delivering','hold']
-        ).aggregate(
-            total=Sum('product__edvirtiser_share')
-        )['total'] or 0.00
-        main_balance = orders_qs.filter(
-            status='archived'
-        ).aggregate(
-            total=Sum('product__edvirtiser_share')
-        )['total'] or 0.00
 
         data = {
-            'role': 'superadmin' if user.is_superuser else 'affiliate',
+            'role': 'superadmin' if (user.is_superuser or role == "admin") else role,
             "username": user.username,
+            "filters":{
+                "from_date":from_date,
+                "to_date":to_date,
+            },
             'streams_summary': {
                 "total_streams":total_streams,
                 "total_views":total_views,
@@ -142,17 +138,20 @@ class DashboardStatusView(APIView):
             "statistics": {
                 "total_orders": total_orders,
                 "new_orders": counts_dict.get('new', 0),
-                "deliveriting_orders": counts_dict.get('delivering', 0),
+                "accepted_orders":counts_dict.get('accepted',0),
                 "ready_orders": counts_dict.get('ready', 0),
-                "hold_orders": counts_dict.get('hold', 0),
+                "deliveriting_orders": counts_dict.get('delivering', 0),
+                "deliverited_orders": counts_dict.get('delivered', 0),
+                "later_orders": counts_dict.get('later', 0),
+                "callback_orders": counts_dict.get('callback', 0),
                 "archived_orders": counts_dict.get('archived', 0),
                 "returned_orders": counts_dict.get('returned', 0),
+                "hold_orders": counts_dict.get('hold', 0),
+                "conceled_orders": counts_dict.get('canceled',0),
             },
             "finances": {
-                "main_balances": float(main_balance),
+                "main_balance": float(main_balance),
                 "hold_balance": float(hold_balance)
             }
         }
-
-
         return Response(data)

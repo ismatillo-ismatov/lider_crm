@@ -155,3 +155,4 @@ class DashboardStatusView(APIView):
             }
         }
         return Response(data)
+

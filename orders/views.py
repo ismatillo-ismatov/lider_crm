@@ -7,6 +7,7 @@ from .models import Order,OrderStatusHistory
 from .serializers import OrderSerializer,OrderStatusHistorySerializer
 from products.models import Stream
 from .permissions import IsOperatorOrCourier
+from users.models import PaymentRequest
 
 
 class OrderViewSet(viewsets.ModelViewSet):
@@ -99,26 +100,37 @@ class DashboardStatusView(APIView):
         if user.is_superuser or role == 'admin':
             orders_qs = Order.objects.all()
             streams_qs = Stream.objects.all()
+            payments_qs = PaymentRequest.objects.all()
         else:
             orders_qs = Order.objects.filter(stream__user=user)
             streams_qs = Stream.objects.filter(user=user)
+            payments_qs = PaymentRequest.objects.filter(user=user)
 
         from_date = request.query_params.get('from_date')
         to_date = request.query_params.get('to_date')
         if from_date:
-            orders_qs = orders_qs.filter(create_at__date__gte=from_date)
+            orders_qs = orders_qs.filter(created_at__date__gte=from_date)
         if to_date:
-            orders_qs = orders_qs.filter(create_at__date__lte=to_date)
+            orders_qs = orders_qs.filter(created_at__date__lte=to_date)
         total_streams =streams_qs.count()
         total_views = streams_qs.aggregate(total=Sum('views'))['total'] or 0
+        earned_balance = orders_qs.filter(
+            status__in=Sum('delivered','archived')
+        ).aggregate(
+            total=Sum('product__edvirtiser_share')
+        )['total'] or 0.00
+        pending_payouts = payments_qs.filter(
+            status='pending'
+        ).aggregate(total=Sum('amount'))['total']  or 0.00
+        paid_amount = payments_qs.filter(
+            status='paid'
+        ).aggregate(total=Sum('amount'))['total'] or 0.00
         hold_balance = orders_qs.filter(
             status__in=['new','accepted','ready','delivering','later','hold','callback']
-        ).aggregate(total=Sum('product__edvirtiser_share')['total'] or 00 )
-        main_balance = orders_qs.filter(
-            status__in=['delivered','archived']
-        ).aggregate(
-            total=Sum('product__edviertiser_share')
-        )['total'] or 0.00
+        ).aggregate(total=Sum('product__edvirtiser_share'))['total'] or 00
+        main_balance = float(earned_balance) - float(pending_payouts) - float(paid_amount)
+
+
         status_counts = orders_qs.values('status').annotate(count=Count('id'))
         counts_dict = {item['status']: item['count'] for item in status_counts}
         total_orders = orders_qs.count()
@@ -147,11 +159,14 @@ class DashboardStatusView(APIView):
                 "archived_orders": counts_dict.get('archived', 0),
                 "returned_orders": counts_dict.get('returned', 0),
                 "hold_orders": counts_dict.get('hold', 0),
-                "conceled_orders": counts_dict.get('canceled',0),
+                "canceled_orders": counts_dict.get('canceled',0),
             },
             "finances": {
-                "main_balance": float(main_balance),
-                "hold_balance": float(hold_balance)
+                "main_balance": round(main_balance),
+                "hold_balance": float(hold_balance),
+                "earned_balance":float(earned_balance),
+                "paid_amount": float(paid_amount),
+                "pending_payout": float(pending_payouts)
             }
         }
         return Response(data)

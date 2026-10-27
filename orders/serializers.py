@@ -44,7 +44,7 @@ class OrderSerializer(serializers.ModelSerializer):
         if product and not validated_data.get('price'):
             validated_data['price'] = product.price
 
-            return super().create(validated_data)
+        return super().create(validated_data)
 
     def update(self,instance,validated_data):
         old_status = instance.status

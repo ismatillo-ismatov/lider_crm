@@ -2,19 +2,28 @@ from django.contrib.auth.models import AbstractUser, PermissionsMixin
 from django.shortcuts import render
 from rest_framework import generics,viewsets, status
 from rest_framework.decorators import action
-from rest_framework.generics import _MT_co
+from rest_framework.generics import UsesQuerySet
+from rest_framework.mixins import _MT
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated,AllowAny
 from rest_framework.exceptions import PermissionDenied
 from django.db.models import Sum, QuerySet
+from rest_framework.serializers import BaseSerializer
 
 from .models import PaymentRequest,User
-from .serializers import PaymentRequestSerializer, get_user_available_balance,RegisterSerializer
+from .serializers import PaymentRequestSerializer, get_user_available_balance,RegisterSerializer,UserSerializer
 
 
 
 
+def is_admin_user(user):
+    return bool(
+        user and user.is_authenticated and (
+            getattr(user,'role','') == 'admin' or
+            (user.is_superuser and getattr(user, 'role', '') not in ['operator','courier','affiliate'])
 
+        )
+    )
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -35,11 +44,12 @@ class RegisterView(generics.CreateAPIView):
 
 class UserManagementViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().order_by('-date_joined')
+    serializer_class = UserSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        if not (user.is_superuser or getattr(user, 'role', '') == 'admin'):
+        if not is_admin_user(user):
             return User.objects.filter(id=user.id)
         qs = User.objects.all().order_by('-date_joined')
         status_param = self.request.query_params.get('approval_status')
@@ -49,12 +59,23 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         if role_param:
             qs = qs.filter(role=role_param)
         return qs
+    def perform_update(self,serializer):
+        if not is_admin_user(self.request.user):
+            raise PermissionDenied("Faqat Superadmin foydalanuvchi malumotlarini ozgartira oladi!")
+        serializer.save()
+
+    def perform_destroy(self,instance):
+        if not is_admin_user(self.requeat.user):
+            raise  PermissionDenied("Faqat SuperAdmin foydalanuvchini o'chira oladi!")
+
+
     @action(detail=True,methods=['post'])
     def approve(self,request,pk=None):
-        if not (request.user.is_superuser or getattr(request.user, 'role','')== 'admin'):
+        if not is_admin_user(request.user):
             raise PermissionDenied("Faqat SuperAdmin foydalanuvchini tasdiqlay oladi")
         target_user = self.get_object()
         target_user.is_active = True
+        target_user.approval_status = 'approved'
         target_user.save(update_fields=['is_active','approval_status'])
         return Response({
             "detail": f"foydalanuvchi ({target_user.username} - {target_user.role} movfaqiyatli tasdiqlandi! Endi login qilishingiz mumkun",
@@ -64,14 +85,14 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         })
     @action(detail=True,methods=['post'])
     def reject(self,request,pk=None):
-        if not (request.user.is_superuser or getattr(request.user, 'role','')== 'admin'):
+        if not is_admin_user(request.user):
             raise PermissionDenied("Faqat SuperAdmin rad eta oladi!")
         target_user = self.get_object()
         target_user.is_active = False
         target_user.approval_status = 'rejected'
         target_user.save(update_fields=['is_active','approval_status'])
         return Response({
-            "detail": f"Foydalanuvchi ({target_user.username} sorovi rad etildi",
+            "detail": f"Foydalanuvchi ({target_user.username}) sorovi rad etildi",
             "id": target_user.id,
             "is_active":target_user.is_active,
             "approval_status": target_user.approval_status
@@ -85,27 +106,27 @@ class PaymentRequestViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = PaymentRequest.objects.select_related('user').order_by('-created_at')
 
-        if user.is_superuser or getattr(user,'role','') == 'admin':
+        if is_admin_user(user):
             role_param = self.request.query_params.get('role')
             if role_param:
                 qs = qs.filter(user__role=role_param)
 
             status_param = self.request.query_params.get('status')
             if status_param:
-                qs = qs.filter(user__role=role_param)
+                qs = qs.filter(status=status_param)
             return qs
         return qs.filter(user=user)
 
     def perform_create(self, serializer):
         user = self.request.user
-        instance = serializer.save(user=user, status='pending')
+        serializer.save(user=user, status='pending')
         user.main_balance = get_user_available_balance(user)
         user.save(update_fields=['main_balance'])
 
     def perform_update(self, serializer):
         user = self.request.user
-        if not (user.is_superuser or getattr(user, 'role','') == 'admin'):
-            raise PermissionDenied("Faqat Superadmin tolov hoaltini ozgartira oladi!")
+        if not is_admin_user(user):
+            raise PermissionDenied("Faqat Superadmin tolov holatini ozgartira oladi!")
         old_status = self.get_object().status
         updated_payment = serializer.save()
         new_status = updated_payment.status

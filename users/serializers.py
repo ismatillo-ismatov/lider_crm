@@ -13,7 +13,7 @@ def get_user_available_balance(user):
 
     used = PaymentRequest.objects.filter(
         user=user,
-        status__in=['pending','paid'] or 0
+        status__in=['pending','paid']
     ).aggregate(total=Sum('amount'))['total'] or 0
     return  float(earned) - float(used)
 
@@ -22,7 +22,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True,min_length=5)
     class Meta:
         model = User
-        fields = ['id','username','password','fist_name','last_name''phone_number','role','region']
+        fields = ['id','username','password','first_name','last_name','phone_number','role','region']
 
     def validate_role(self,value):
         if value == 'admin':
@@ -44,17 +44,28 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         username = attrs.get(self.username_field)
         password = attrs.get('password')
 
-        user = User.onjects.filter(username=username).first()
+        user = User.objects.filter(username=username).first()
 
-        if user and user.check(password):
+        if user and user.check_password(password):
             if not user.is_superuser:
                 if user.approval_status == 'pending' or not user.is_active:
                     raise AuthenticationFailed("sizning royxatdan otish sorovingiz admin tomonidan rad etilgan!")
 
-        data = super().validated_data(attrs)
+        data = super().validate(attrs)
         data['role'] = 'superadmin' if self.user.is_superuser else self.user.role
-        data['username'] = self.user.get_username
+        data['username'] = self.user.username
         return data
+
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = [
+            'id','username','first_name','last_name',
+            'phone_number','role','region',
+            'is_active','approval_status',
+            'main_balance','paid_amount'
+        ]
+        read_only_fields = ['main_balance','paid_amount']
 
 
 
@@ -86,6 +97,6 @@ class PaymentRequestSerializer(serializers.ModelSerializer):
             available = get_user_available_balance(request.user)
             if amount > available:
                 raise serializers.ValidationError({
-                    "amount" f"Balansizga yetarlik mablag yoq mavjud balans: {available}"
+                    "amount": f"Balansizga yetarlik mablag yoq mavjud balans: {available}"
                 })
-            return attrs
+        return attrs

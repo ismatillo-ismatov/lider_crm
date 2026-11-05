@@ -32,7 +32,6 @@ class Product(models.Model):
         verbose_name = "mahsulot"
         verbose_name_plural = "mahsulotlar"
 
-
 class Stream(models.Model):
     name = models.CharField(max_length=255,verbose_name="Oqim Nomi")
     product = models.ForeignKey(Product,on_delete=models.CASCADE,related_name='streams',verbose_name="Mahsulotlar")
@@ -42,6 +41,7 @@ class Stream(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.product.name_uz}"
+
     class Meta:
         verbose_name = "oqim"
         verbose_name_plural  = "oqimlar"

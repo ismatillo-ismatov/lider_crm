@@ -25,7 +25,7 @@ class StreamViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if user.is_superuser:
-            return Stream.objects.all().order_by('-create_at')
+            return Stream.objects.all().order_by('-created_at')
         return Stream.objects.filter(user=user).order_by('-created_at')
 
     def perform_create(self, serializer):

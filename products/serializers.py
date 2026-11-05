@@ -20,11 +20,14 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class StreamSerializer(serializers.ModelSerializer):
+    edvirtiser_share = serializers.ReadOnlyField(source='product.edvirtiser_share')
     product_name = serializers.CharField(source="product.name_uz",read_only=True)
+    product_price = serializers.ReadOnlyField(source='product.price')
 
     class Meta:
         model = Stream
-        fields = ['id','name','product','product_name','user','views','created_at',]
+        # fields = ['__all__']
+        fields = ['id','name','product','product_name','product_price','edvirtiser_share','user','views','created_at',]
         read_only_fields = ['user','views','created_at']
 
 

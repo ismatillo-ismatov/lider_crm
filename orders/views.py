@@ -115,7 +115,7 @@ class DashboardStatusView(APIView):
         total_streams =streams_qs.count()
         total_views = streams_qs.aggregate(total=Sum('views'))['total'] or 0
         earned_balance = orders_qs.filter(
-            status__in=Sum('delivered','archived')
+            status__in=['delivered','archived']
         ).aggregate(
             total=Sum('product__edvirtiser_share')
         )['total'] or 0.00

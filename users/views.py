@@ -2,16 +2,13 @@ from django.contrib.auth.models import AbstractUser, PermissionsMixin
 from django.shortcuts import render
 from rest_framework import generics,viewsets, status
 from rest_framework.decorators import action
-from rest_framework.generics import UsesQuerySet
-from rest_framework.mixins import _MT
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated,AllowAny
 from rest_framework.exceptions import PermissionDenied
 from django.db.models import Sum, QuerySet
-from rest_framework.serializers import BaseSerializer
-
+from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import PaymentRequest,User
-from .serializers import PaymentRequestSerializer, get_user_available_balance,RegisterSerializer,UserSerializer
+from .serializers import PaymentRequestSerializer, get_user_available_balance,RegisterSerializer,UserSerializer,CustomTokenObtainPairSerializer
 
 
 
@@ -24,6 +21,9 @@ def is_admin_user(user):
 
         )
     )
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()

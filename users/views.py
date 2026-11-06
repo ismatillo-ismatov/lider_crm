@@ -67,6 +67,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
     def perform_destroy(self,instance):
         if not is_admin_user(self.requeat.user):
             raise  PermissionDenied("Faqat SuperAdmin foydalanuvchini o'chira oladi!")
+        instance.delete()
 
 
     @action(detail=True,methods=['post'])

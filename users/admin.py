@@ -4,7 +4,7 @@ from .models import User
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
-    list_display = ('username','role')
+    list_display = ('username','role','approval_status')
     fieldsets = UserAdmin.fieldsets + (
         ("Qo'shimcha", {'fields': ('role',)}),
     )

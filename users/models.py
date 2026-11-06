@@ -12,7 +12,7 @@ class User(AbstractUser):
     APPROVAL_CHOICES = (
         ('pending', 'Tasdiqlash kutmoqda'),
         ('approved', 'Tasdiqlangan'),
-        ('reject', 'Rad etilgan')
+        ('rejected', 'Rad etilgan')
     )
 
     REGION_CHOICES = (

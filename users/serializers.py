@@ -9,7 +9,7 @@ def get_user_available_balance(user):
     earned = Order.objects.filter(
         stream__user=user,
         status__in=['delivered','archived']
-    ).aggregate(tatol=Sum('product__edvirtiser_share'))['total'] or 0
+    ).aggregate(total=Sum('product__edvirtiser_share'))['total'] or 0
 
     used = PaymentRequest.objects.filter(
         user=user,
@@ -48,11 +48,14 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         if user and user.check_password(password):
             if not user.is_superuser:
-                if user.approval_status == 'pending' or not user.is_active:
+                if user.approval_status == 'pending':
+                    raise AuthenticationFailed("Hisobingiz hali superadmin tomanidan tasdiqlanmadi tasdiqni kuting")
+                if user.approval_status == 'reject' or not user.is_active:
                     raise AuthenticationFailed("sizning royxatdan otish sorovingiz admin tomonidan rad etilgan!")
 
         data = super().validate(attrs)
-        data['role'] = 'superadmin' if self.user.is_superuser else self.user.role
+        data['id'] = self.user.id
+        data['role'] = 'admin' if self.user.is_superuser else self.user.role
         data['username'] = self.user.username
         return data
 

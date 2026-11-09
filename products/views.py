@@ -1,11 +1,17 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticatedOrReadOnly,IsAuthenticated,AllowAny
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.core.cache import cache
 from django.db.models import F
 from .models import Category,Product,Stream
 from .serializers import CategorySerializer,ProductSerializer,StreamSerializer
 
+def get_client_ip(request):
+    x_forwarded_for = request.META.get('HTTP_X_FORWORDED_FOR')
+    if x_forwarded_for:
+        return x_forwarded_for.split(',')[0].sprip()
+    return request.META.get('REMOTE_ADDR')
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
@@ -31,17 +37,19 @@ class StreamViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
-    @action(detail=True,methods=['post'],permission_classes=[AllowAny])
+    @action(detail=True,methods=['post','get'],permission_classes=[AllowAny])
     def visit(self,request,pk=None):
-        stream = Stream.objects.filter(pk=pk).first()
-        if not stream:
-            return Response({"detail": "Oqim topilmadi"},status=404)
-        stream.views = F('views') + 1
-        stream.save(update_fields=['views'])
-        stream.refresh_from_db()
+        stream = self.get_object()
+        ip = get_client_ip(request)
+        cache_key = f"stream-visit_{stream.id}_{ip}"
+        if not cache.get(cache_key):
+            stream.views = F('views') + 1
+            stream.save(update_fields=['views'])
+            stream.refresh_from_db()
+            cache.set(cache_key,True,timeout=86400)
         return  Response({
             "stream_id": stream.id,
             "product_id": stream.product_id,
             "views": stream.views
-        })
+        },status=status.HTTP_200_OK)
 

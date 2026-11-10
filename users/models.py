@@ -39,6 +39,14 @@ class User(AbstractUser):
         verbose_name = "Foydalanuvchi"
         verbose_name_plural = "Foydalanuvchilar"
 
+    def save(self,*args,**kwargs):
+        if self.is_superuser or self.role == 'admin':
+            self.approval_status = 'approved'
+            self.role = "admin"
+            self.is_active = True
+            self.is_staff = True
+        super().save(*args,**kwargs)
+
 class PaymentRequest(models.Model):
     STATUS_CHOICES = (
         ('pending','Kutilmoqda'),

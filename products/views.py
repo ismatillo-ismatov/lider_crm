@@ -8,10 +8,11 @@ from .models import Category,Product,Stream
 from .serializers import CategorySerializer,ProductSerializer,StreamSerializer
 
 def get_client_ip(request):
-    x_forwarded_for = request.META.get('HTTP_X_FORWORDED_FOR')
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
     if x_forwarded_for:
-        return x_forwarded_for.split(',')[0].sprip()
-    return request.META.get('REMOTE_ADDR')
+        return x_forwarded_for.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR') or '127.0.0.1'
+
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
@@ -43,8 +44,8 @@ class StreamViewSet(viewsets.ModelViewSet):
         ip = get_client_ip(request)
         cache_key = f"stream-visit_{stream.id}_{ip}"
         if not cache.get(cache_key):
+            Stream.objects.filter(id=stream.id).update(views=F('views') + 1)
             stream.views = F('views') + 1
-            stream.save(update_fields=['views'])
             stream.refresh_from_db()
             cache.set(cache_key,True,timeout=86400)
         return  Response({

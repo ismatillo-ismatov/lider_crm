@@ -86,6 +86,13 @@ SWAGGER_SETTINGS = {
     'USE_SESSION_AUTH': False,  # Login/parol so'raydigan standart oynani o'chirish
 }
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'lider-crm-cache',
+    }
+}
+
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [

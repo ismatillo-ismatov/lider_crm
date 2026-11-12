@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticatedOrReadOnly,IsAuthenticated,AllowAny
 from rest_framework.decorators import action
@@ -30,8 +31,12 @@ class StreamViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self,'action',None) == 'visit':
+            return Stream.objects.all()
         user = self.request.user
-        if user.is_superuser:
+        if not user or not user.is_authenticated:
+            return Stream.objects.none()
+        if user.is_superuser or getattr(user,'role','') == 'admin':
             return Stream.objects.all().order_by('-created_at')
         return Stream.objects.filter(user=user).order_by('-created_at')
 
@@ -40,12 +45,11 @@ class StreamViewSet(viewsets.ModelViewSet):
 
     @action(detail=True,methods=['post','get'],permission_classes=[AllowAny])
     def visit(self,request,pk=None):
-        stream = self.get_object()
+        stream = get_object_or_404(Stream,pk=pk)
         ip = get_client_ip(request)
         cache_key = f"stream-visit_{stream.id}_{ip}"
         if not cache.get(cache_key):
             Stream.objects.filter(id=stream.id).update(views=F('views') + 1)
-            stream.views = F('views') + 1
             stream.refresh_from_db()
             cache.set(cache_key,True,timeout=86400)
         return  Response({

@@ -16,11 +16,11 @@ class OrderStatusHistorySerializer(serializers.ModelSerializer):
 
 
 class OrderSerializer(serializers.ModelSerializer):
-    product_name = serializers.CharField(source='product.name_uz',read_only=True)
-    stream_name = serializers.CharField(source='stream.name',read_only=True)
-    advertiser_username = serializers.CharField(source='stream.user.username',read_only=True)
-    operator_username = serializers.CharField(source='Operator.username',read_only=True)
-    courier_username = serializers.CharField(source='Courier.username',read_only=True)
+    product_name = serializers.CharField(source='product.name_uz',read_only=True,default=None)
+    stream_name = serializers.CharField(source='stream.name',read_only=True,default=None)
+    advertiser_username = serializers.CharField(source='stream.user.username',read_only=True,default=None)
+    operator_username = serializers.CharField(source='operator.username',read_only=True,default=None)
+    courier_username = serializers.CharField(source='courier.username',read_only=True,default=None)
 
     class Meta:
         model = Order
@@ -31,7 +31,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'status','operator','operator_username','courier','courier_username',
             'created_at','updated_at','advertiser_username'
         ]
-        read_only_fields =['create_at','updated_at']
+        read_only_fields =['created_at','updated_at']
 
     def create(self,validated_data):
         stream = validated_data.get('stream')

@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, PermissionsMixin
 from django.shortcuts import render
+from pip._internal.models import target_python
 from rest_framework import generics,viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -65,7 +66,7 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         serializer.save()
 
     def perform_destroy(self,instance):
-        if not is_admin_user(self.requeat.user):
+        if not is_admin_user(self.request.user):
             raise  PermissionDenied("Faqat SuperAdmin foydalanuvchini o'chira oladi!")
         instance.delete()
 
@@ -140,3 +141,32 @@ class PaymentRequestViewSet(viewsets.ModelViewSet):
             target_user.paid_amount = paid_total
             target_user.main_balance = get_user_available_balance(target_user)
             target_user.save(update_fields=['paid_amount', 'main_balance'])
+
+    @action(detail=True,methods=['post','patch'])
+    def approve(self,request,pk=None):
+        if not is_admin_user(request.user):
+            raise PermissionDenied("Faqat superadmin sorovni tasdiqlay oladi")
+        payment = self.get_object()
+        payment.status = "paid"
+        payment.save(update_fields=['status'])
+
+        target_user = payment.user
+        paid_total = PaymentRequest.objects.filter(
+            user = target_user, status='paid'
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        target_user.paid_amount = paid_total
+        target_user.main_balance = get_user_available_balance(target_user)
+        target_user.save(update_fields=['paid_amount','main_balance'])
+        return Response(self.get_serializer(payment).data)
+    @action(detail=True,methods=['post','patch'])
+    def reject(self,request,pk=None):
+        if not is_admin_user(request.user):
+            raise PermissionDenied("Faqat superadmin rad Eta oladi!")
+        payment = self.get_object()
+        payment.status = 'rejected'
+        payment.save(update_fields=['status'])
+
+        target_user= payment.user
+        target_user.main_balance = get_user_available_balance(target_user)
+        target_user.save(update_fields=['main_balance'])
+        return Response(self.get_serializer(payment).data)

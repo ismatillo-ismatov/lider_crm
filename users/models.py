@@ -59,7 +59,7 @@ class PaymentRequest(models.Model):
     status = models.CharField(max_length=30,choices=STATUS_CHOICES,default='pending',verbose_name='status')
     card_number = models.CharField(max_length=20,verbose_name="Karta raqami (16 xonalik)")
     card_holder = models.CharField(max_length=100,blank=True,null=True,verbose_name="Karta egasi (F.I.SH)")
-    amount = models.DecimalField(max_digits=12,decimal_places=3,choices=STATUS_CHOICES,default='pending',verbose_name='Holati')
+    amount = models.DecimalField(max_digits=20,decimal_places=2,verbose_name='Summa')
     admin_comment = models.TextField(blank=True,null=True,verbose_name="Admin izohi / chek")
     created_at = models.DateTimeField(auto_now_add=True,verbose_name="Yatatilgan vaqt")
     updated_at = models.DateTimeField(auto_now=True,verbose_name="Yangilangan vaqt")

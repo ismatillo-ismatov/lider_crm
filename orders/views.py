@@ -26,7 +26,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         role = getattr(user,'role','')
         if user.is_superuser or role == 'admin':
             pass
-        elif role in ['operator','operator']:
+        elif role == 'operator':
             qs = qs.filter(Q(status='new', operator__isnull=True) | Q(operator=user))
         elif role == 'courier':
             qs = qs.filter(Q(status='ready',courier__isnull=True) | Q(courier=user))

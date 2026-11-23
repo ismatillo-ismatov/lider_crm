@@ -6,9 +6,15 @@ from .models import User,PaymentRequest
 from orders.models import Order
 
 def get_user_available_balance(user):
-    earned = Order.objects.filter(
-        stream__user=user,
-        status__in=['delivered','archived']
+    if user.role == 'courier':
+        earned = Order.objects.filter(
+            courier=user,
+            status__in=['delivered','archived']
+    ).aggregate(total=Sum('courier_reward'))['total'] or 0
+    else:
+        earned = Order.objects.filter(
+            stream__user=user,
+            status__in=['delivered','archived']
     ).aggregate(total=Sum('product__edvirtiser_share'))['total'] or 0
 
     used = PaymentRequest.objects.filter(

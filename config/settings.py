@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'users',
     'orders',
     'products',
+    'integrations',
 
     'rest_framework',
     'rest_framework_simplejwt',

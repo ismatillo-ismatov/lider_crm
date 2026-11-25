@@ -8,6 +8,8 @@ from .serializers import OrderSerializer,OrderStatusHistorySerializer
 from products.models import Stream
 from .permissions import IsOperatorOrCourier
 from users.models import PaymentRequest
+from django.db import transaction
+from integrations.services import notify_basemarket_order_status
 
 
 class OrderViewSet(viewsets.ModelViewSet):
@@ -82,6 +84,9 @@ class OrderViewSet(viewsets.ModelViewSet):
                 from_status=old_status,
                 operator=op,
                 to_status=new_status
+            )
+            transaction.on_commit(
+                lambda: notify_basemarket_order_status(updated_order)
             )
 
 

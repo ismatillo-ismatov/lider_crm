@@ -21,6 +21,7 @@ class Product(models.Model):
     name_uz = models.CharField(max_length=255,verbose_name="Nomi (ozbek tilida)")
     description = models.TextField(verbose_name="Batafsil ma'lumot",null=True,blank=True)
     image = models.ImageField(upload_to='products/',null=True,blank=True,verbose_name='Rasm')
+    sku = models.CharField(max_length=100,unique=True,null=True,blank=True)
     price = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Asosiy narx")
     edvirtiser_share = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Reklamachi ulushi")
     is_active = models.BooleanField(default=True,verbose_name="Sotuvdami?")

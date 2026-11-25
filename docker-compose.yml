@@ -6,13 +6,15 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
   lider_crm:
     build: .
     container_name: lider_crm_app
+    env_file:
+      - .env
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
@@ -23,6 +25,15 @@ services:
       - .:/app
     depends_on:
       - db
+    networks:
+      default:
+      market_net:
+        aliases:
+          - lider-crm
 
 volumes:
   pgdata:
+
+networks:
+  market_net:
+    external: true

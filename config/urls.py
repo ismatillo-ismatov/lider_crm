@@ -23,6 +23,7 @@ from drf_yasg import openapi
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenObtainPairView,TokenRefreshView
+from integrations.views import basemarket_sync_stock
 
 
 

@@ -29,7 +29,13 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "lider-crm"]
+
+BASEMARKET_WEBHOOK_URL = os.getenv(
+    "BASEMARKET_WEBHOOK_URL",
+    "http://base-market:8000/api/sync/webhook/",
+)
+BASEMARKET_WEBHOOK_SECRET = os.getenv("BASEMARKET_WEBHOOK_SECRET", "")
 
 
 # Application definition

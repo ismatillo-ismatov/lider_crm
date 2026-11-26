@@ -11,6 +11,11 @@ def get_user_available_balance(user):
             courier=user,
             status__in=['delivered','archived']
     ).aggregate(total=Sum('courier_reward'))['total'] or 0
+    elif user.role == 'operator':
+        earned = Order.objects.filter(
+            operator=user,
+            status__in=['delivered','archived']
+        ).aggregate(total=Sum('operator_reward'))['total'] or 0
     else:
         earned = Order.objects.filter(
             stream__user=user,

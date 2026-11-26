@@ -28,14 +28,18 @@ class Order(models.Model):
     operator = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name="operator_orders",verbose_name="Operator")
     courier = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name="courier_orders",verbose_name="Kuryer")
     courier_reward = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="Kuryer ulushi")
+    operator_reward = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="operator ulushi")
     created_at = models.DateTimeField(auto_now_add=True,verbose_name="Yaratilgan vaqt")
     updated_at = models.DateTimeField(auto_now=True,verbose_name="Yangilangan vaqt")
 
 
     def save(self,*args,**kwargs):
-        if self.status in ['delivered','archived'] and self.courier and self.courier_reward == 0:
-           settings = SystemSettings.get_settings()
-           self.courier_reward = settings.courier_reward
+        if self.status in ['delivered','archived']:
+            settings = SystemSettings.get_settings()
+            if self.courier and self.courier_reward == 0:
+                self.courier_reward = settings.courier_reward
+            if self.operator and self.operator_reward == 0:
+                self.operator_reward = settings.operator_reward
         super().save(*args,**kwargs)
 
     def __str__(self):
@@ -64,12 +68,15 @@ class OrderStatusHistory(models.Model):
 
 class SystemSettings(models.Model):
     courier_reward = models.DecimalField(max_digits=12,decimal_places=2,default=30000,verbose_name="Kulyer Ulushi (1 ta buyurtma uchun")
+    operator_reward = models.DecimalField(max_digits=12,decimal_places=2,default=4000,verbose_name="Operator Ulushi (1 ta buyurtma uchun")
+
     def __str__(self):
-        return f"Tizim sozlamasi (Kulyer: {self.courier_reward} so'm"
+        return f"Tizim sozlamasi (Kulyer: {self.courier_reward},operator{self.operator_reward} so'm"
 
     class Meta:
         verbose_name = "Tizim sozlamalari"
         verbose_name_plural = "Tizim sozlamalari"
+
     @classmethod
     def get_settings(cls):
         obj,_ = cls.objects.get_or_create(pk=1)

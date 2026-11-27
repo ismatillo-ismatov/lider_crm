@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from products.models import Product,Stream
+import uuid
 # Create your models here.
 
 User = get_user_model()
@@ -31,9 +32,16 @@ class Order(models.Model):
     operator_reward = models.DecimalField(max_digits=12,decimal_places=2,default=0,verbose_name="operator ulushi")
     created_at = models.DateTimeField(auto_now_add=True,verbose_name="Yaratilgan vaqt")
     updated_at = models.DateTimeField(auto_now=True,verbose_name="Yangilangan vaqt")
+    qr_code = models.CharField(max_length=64,unique=True,blank=True,null=True,verbose_name="QR kod")
+    region = models.CharField(max_length=20,blank=True,default="",verbose_name="Viloyat (SOATO)")
+    district = models.CharField(max_length=20,blank=True,default="",verbose_name="Tuman (SOATO)")
+    address = models.TextField(blank=True,default="",verbose_name="Manzil")
+    comment = models.TextField(blank=True,default="",verbose_name="Izoh")
 
 
     def save(self,*args,**kwargs):
+        if not self.qr_code:
+            self.qr_code = f"LIDER-{uuid.uuid4().hex[:8].upper()}"
         if self.status in ['delivered','archived']:
             settings = SystemSettings.get_settings()
             if self.courier and self.courier_reward == 0:

@@ -1,4 +1,3 @@
-from pip._internal import req
 from rest_framework import serializers
 
 from products.models import Stream
@@ -29,9 +28,10 @@ class OrderSerializer(serializers.ModelSerializer):
             'stream','stream_name',
             'product_name',
             'status','operator','operator_username','courier','courier_username',
-            'created_at','updated_at','advertiser_username'
+            'created_at','updated_at','advertiser_username',
+            'qr_code','region','district','address','comment',
         ]
-        read_only_fields =['created_at','updated_at']
+        read_only_fields =['created_at','updated_at','qr_code','courier_reward','operator_reward']
 
     def create(self,validated_data):
         stream = validated_data.get('stream')

@@ -51,7 +51,7 @@ class PostControlQrFindView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        order = Order.objects.select_related('product').filter(qr_code).first()
+        order = Order.objects.select_related('product').filter(qr_code=qr_code).first()
         if not order:
             return Response(
                 {"message": "Buyurtma topilmadi","error":"Not Found"},
@@ -72,7 +72,7 @@ class PostControlQrFindView(APIView):
             "phone": order.customer_phone,
             "additional": "",
             "region": order.region,
-            "district": order.distract,
+            "district": order.district,
             "address": order.address,
             "comment": order.comment,
             "total_price": float(order.price),

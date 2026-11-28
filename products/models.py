@@ -33,6 +33,16 @@ class Product(models.Model):
         verbose_name = "mahsulot"
         verbose_name_plural = "mahsulotlar"
 
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(Product,on_delete=models.CASCADE,related_name='images',verbose_name="Mahsolot")
+    image = models.ImageField(upload_to='product/gallery/',verbose_name='Qoshimcha rasm')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Mahsulot rasmi"
+        verbose_name_plural = "Mahsulot rasmlari"
+
 class Stream(models.Model):
     name = models.CharField(max_length=255,verbose_name="Oqim Nomi")
     product = models.ForeignKey(Product,on_delete=models.CASCADE,related_name='streams',verbose_name="Mahsulotlar")
@@ -46,3 +56,5 @@ class Stream(models.Model):
     class Meta:
         verbose_name = "oqim"
         verbose_name_plural  = "oqimlar"
+
+
